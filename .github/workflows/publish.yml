@@ -1,4 +1,4 @@
-# Commented out until there is something to publish: remove the "# " at the start of every line to enable it.
+# Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
 # # Publishes a library to lib.haxe.org, the haxelib repository, when a tag
 # # <library>-v<version> is pushed, e.g. starter-v1.0.0. It runs on GitHub's
@@ -13,23 +13,35 @@
 # # --always answers its questions; check `haxelib help submit` of the Haxe
 # # installed before enabling.
 #
-# name: Publish to lib.haxe.org
+name: Publish to lib.haxe.org
+
+on:
+    workflow_dispatch:
+        inputs:
+            library:
+                description: The library to test and pack, e.g. starter
+                default: starter
+    push:
+        tags:
+            - "*-v*"
+
+permissions:
+    contents: read
+
+jobs:
+    # the shell scripts, as the local CI lints them, before anything is published
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner
+            - run: shellcheck project.sh test.sh
 #
-# on:
-#     workflow_dispatch:
-#         inputs:
-#             library:
-#                 description: The library to test and pack, e.g. starter
-#                 default: starter
-#     push:
-#         tags:
-#             - "*-v*"
-#
-# permissions:
-#     contents: read
-#
-# jobs:
 #     publish:
+#         needs: lint
 #         runs-on: ubuntu-latest
 #         timeout-minutes: 15
 #         steps:

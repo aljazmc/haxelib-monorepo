@@ -14,7 +14,7 @@ Haxe libraries for [lib.haxe.org](https://lib.haxe.org/), the haxelib repository
 | `Build.hx` | Checks a library's `haxelib.json` and packs the library, without its tests, into `build/<library>-<version>.zip`: `haxe --run Build <library>`. |
 | `test.sh` | Packs a library, installs the package into `.haxelib/`, the repository's own haxelib repository, and runs its tests with [utest](https://lib.haxe.org/p/utest/) on Haxe's interpreter and on HashLink. |
 | `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish. |
+| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish, but for its job `lint`, ShellCheck. |
 
 ## A library
 
@@ -44,7 +44,7 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## Publishing
 
-`.github/workflows/publish.yml` is commented out until there is something to publish: remove the `# ` at the start of every line to enable it. Enabled, it runs on GitHub's own `ubuntu-latest`, with Haxe installed from Ubuntu: run by hand, it tests and packs a library; on a tag `<library>-v<version>`, e.g. `starter-v1.0.0`, it also submits the package with `haxelib submit`. Ubuntu has no HashLink, so there the tests run on Haxe's interpreter only. The top of the file lists what it needs before the first run: a user registered on lib.haxe.org and its password in the secret `HAXELIB_PASSWORD`.
+`.github/workflows/publish.yml` is commented out until there is something to publish, but for its job `lint`, ShellCheck, which runs on a tag or by hand: remove the `# ` at the start of the other lines to enable the rest, which then runs after `lint`. Enabled, it runs on GitHub's own `ubuntu-latest`, with Haxe installed from Ubuntu: run by hand, it tests and packs a library; on a tag `<library>-v<version>`, e.g. `starter-v1.0.0`, it also submits the package with `haxelib submit`. Ubuntu has no HashLink, so there the tests run on Haxe's interpreter only. The top of the file lists what it needs before the first run: a user registered on lib.haxe.org and its password in the secret `HAXELIB_PASSWORD`.
 
 ## License
 
