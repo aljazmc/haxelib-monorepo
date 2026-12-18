@@ -36,6 +36,7 @@ Haxe, haxelib and HashLink run in Docker, in [`aljazmc/heaps-buildforlinux`](htt
 ```sh
 ./project.sh test starter      # test the library, interpreted and on HashLink
 ./project.sh build starter     # check and pack it into build/starter-1.0.0.zip
+./project.sh check [name]      # pack and test every library, or one, as the release workflow does
 ./project.sh lint              # check the scripts with ShellCheck
 ./project.sh haxe <args>       # run any Haxe command, e.g. ./project.sh haxe --version
 ./project.sh haxelib <args>    # run haxelib on .haxelib/, e.g. ./project.sh haxelib list
@@ -71,7 +72,7 @@ Each library is a package of its own: it is tested, versioned and released indep
 .github/packages.sh unreleased           # the packages whose version has no release yet
 ```
 
-`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and submitted to lib.haxe.org with `haxelib submit`. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and submitted to lib.haxe.org with `haxelib submit`. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run. To run the same checks locally, before raising a version or at any other time, use `./project.sh check`, or `./project.sh check <package>` for one package.
 
 The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run. The workflow runs on GitHub's `ubuntu-latest` with Haxe installed from Ubuntu, which does not package HashLink, so there the tests run on Haxe's interpreter only.
 

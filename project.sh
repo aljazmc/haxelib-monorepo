@@ -4,6 +4,8 @@
 ##
 ##   ./project.sh test <library>     test it with utest, interpreted and on HashLink
 ##   ./project.sh build <library>    check it and pack it into build/<library>-<version>.zip
+##   ./project.sh check [library]    test every library, or one, against its package, as the
+##                                   release workflow does
 ##   ./project.sh lint               check the shell scripts with ShellCheck, as the CI does
 ##   ./project.sh haxe <args>        run Haxe, e.g. ./project.sh haxe --version
 ##   ./project.sh haxelib <args>     run haxelib on .haxelib/, e.g. ./project.sh haxelib list
@@ -25,6 +27,23 @@ run() {
 ## need <command> <library>: stops with the usage when no library is given
 need() {
     [ -n "${2:-}" ] || { echo "usage: ./project.sh $1 <library>" >&2; exit 1; }
+}
+
+## check [package]: packs every library of .github/packages.sh, or the one given, and
+## tests it, installed from its package, interpreted and on HashLink, as the
+## release workflow does
+check() {
+    local packages=() package
+    if [ -n "${1:-}" ]; then
+        .github/packages.sh path "$1" > /dev/null
+        packages=("$1")
+    else
+        mapfile -t packages < <(.github/packages.sh list)
+    fi
+    for package in "${packages[@]}"; do
+        run ./test.sh "$package"
+        echo "$package: ok"
+    done
 }
 
 clean() {
@@ -91,6 +110,7 @@ clean() {
 case "${1:-}" in
     test) need test "${2:-}"; run ./test.sh "$2" ;;
     build) need build "${2:-}"; run haxe --run Build "$2" ;;
+    check) check "${2:-}" ;;
     lint) run shellcheck project.sh test.sh ;;
     haxe) shift; run haxe "$@" ;;
     haxelib) shift; run haxelib "$@" ;;
