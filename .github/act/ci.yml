@@ -12,7 +12,7 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@v7
-            - run: shellcheck project.sh test.sh
+            - run: shellcheck project.sh test.sh .github/packages.sh
 
     build:
         needs: lint
@@ -29,7 +29,8 @@ jobs:
 
             - name: Test and pack the libraries
               run: |
-                  for json in */haxelib.json; do
-                      ./test.sh "$(dirname "$json")"
+                  # every library, by the list of .github/packages.sh
+                  for library in $(.github/packages.sh list); do
+                      ./test.sh "$library"
                   done
                   cp -v build/*.zip /ci/build/

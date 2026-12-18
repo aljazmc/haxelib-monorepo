@@ -16,7 +16,8 @@ A monorepo of Haxe libraries for [lib.haxe.org](https://lib.haxe.org/), the haxe
 | `Build.hx` | Checks a library's `haxelib.json` and packs the library, without its tests, into `build/<library>-<version>.zip`. Run it with `haxe --run Build <library>`. |
 | `test.sh` | Packs a library, installs the package into `.haxelib/`, the repository's local haxelib repository, and runs its tests with [utest](https://lib.haxe.org/p/utest/), on Haxe's interpreter and on HashLink. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
-| `.github/workflows/publish.yml` | The publishing workflow. Only its `lint` job (ShellCheck) is active until there is something to publish. |
+| `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
+| `.github/workflows/publish.yml` | The release workflow. Only its `lint` job (ShellCheck) is active until there is something to release. |
 
 ## Libraries
 
@@ -56,11 +57,19 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/heaps-buildforlinux`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow checks the scripts with ShellCheck, tests and packs every library, and copies the packages to the `haxelib-monorepo-ci` Docker volume, under `build/`.
 
-## Publishing
+## Releases
 
-`.github/workflows/publish.yml` stays commented out until there is something to publish, except for its `lint` job, which runs ShellCheck on a tag or when started manually. To enable publishing, remove the `# ` at the start of the remaining lines; the publishing job then runs after `lint`.
+Each library is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with a `haxelib.json`, for the local CI and the release workflow alike:
 
-Once enabled, the workflow runs on GitHub's `ubuntu-latest` with Haxe installed from Ubuntu. Started manually, it tests and packs a library. On a tag `<library>-v<version>`, for example `starter-v1.0.0`, it also submits the package with `haxelib submit`. Ubuntu does not package HashLink, so there the tests run on Haxe's interpreter only. The header of the file lists the prerequisites for the first run: a user registered on lib.haxe.org, and its password in the repository secret `HAXELIB_PASSWORD`.
+```sh
+.github/packages.sh list                 # the packages
+.github/packages.sh tag starter          # the release tag of one, starter-v1.0.0
+.github/packages.sh unreleased           # the packages whose version has no release yet
+```
+
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and submitted to lib.haxe.org with `haxelib submit`. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+
+The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run. The workflow runs on GitHub's `ubuntu-latest` with Haxe installed from Ubuntu, which does not package HashLink, so there the tests run on Haxe's interpreter only.
 
 ## License
 

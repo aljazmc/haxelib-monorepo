@@ -1,51 +1,93 @@
 # Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
-# # Publishes a library to lib.haxe.org, the haxelib repository, when a tag
-# # <library>-v<version> is pushed, e.g. starter-v1.0.0. It runs on GitHub's
-# # own ubuntu-latest, with Haxe installed there; the local CI
-# # (.github/act/ci.yml) tests in aljazmc/heaps-buildforlinux instead.
+# # Releases the packages of .github/packages.sh on each push to main: every package whose
+# # version has no tag <package>-v<version> yet is tested and packed, released on GitHub with
+# # that tag and the commits since its last release as notes, and submitted to
+# # lib.haxe.org, the haxelib repository. It runs on GitHub's own ubuntu-latest, with Haxe
+# # installed there; the local CI (.github/act/ci.yml) tests in aljazmc/heaps-buildforlinux
+# # instead.
+# # Raising a package's version is what releases it; a package changed with the same version
+# # only gets a warning. A failed job can be rerun: it keeps the release of its first run.
 # #
 # # Once, before the first run:
-# #   1. register on lib.haxe.org by hand once: haxelib register
+# #   1. register on lib.haxe.org manually once: haxelib register
 # #   2. save the password as the repository secret HAXELIB_PASSWORD
 # #
-# # haxelib submit takes the password as the argument after the package and
-# # --always answers its questions; check `haxelib help submit` of the Haxe
-# # installed before enabling.
+# # haxelib submit takes the password as the argument after the package and --always
+# # answers its questions; check `haxelib help submit` of the Haxe installed before enabling.
 #
-name: Publish to lib.haxe.org
+name: Release
 
 on:
-    workflow_dispatch:
-        inputs:
-            library:
-                description: The library to test and pack, e.g. starter
-                default: starter
     push:
-        tags:
-            - "*-v*"
+        branches: [main]
+    workflow_dispatch:
 
 permissions:
     contents: read
 
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
+
 jobs:
-    # the shell scripts, as the local CI lints them, before anything is published
+    # the shell scripts, as the local CI lints them, before anything is released
     lint:
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        permissions:
-            contents: read
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
-            - run: shellcheck project.sh test.sh
-#
-#     publish:
+            - run: shellcheck project.sh test.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <package>-v<version> yet
+#     plan:
 #         needs: lint
 #         runs-on: ubuntu-latest
-#         timeout-minutes: 15
+#         timeout-minutes: 5
+#         outputs:
+#             packages: ${{ steps.plan.outputs.packages }}
 #         steps:
 #             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job a package: tests and packs it, releases it on GitHub with its tag, and submits it to lib.haxe.org
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 15
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
+#         env:
+#             PACKAGE: ${{ matrix.package }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
+#
+#             - name: Read the version and the tag
+#               run: |
+#                   {
+#                       echo "VERSION=$(.github/packages.sh version "$PACKAGE")"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                   } >> "$GITHUB_ENV"
 #
 #             # Ubuntu has no HashLink: test.sh then tests with Haxe's interpreter
 #             - name: Install Haxe
@@ -56,28 +98,21 @@ jobs:
 #                   haxelib setup "$HOME/haxelib"
 #                   haxe --version
 #
-#             - name: Read the library
-#               id: library
-#               env:
-#                   INPUT: ${{ inputs.library }}
-#               run: |
-#                   if [ "$GITHUB_REF_TYPE" = tag ]; then
-#                       library="${GITHUB_REF_NAME%-v*}"
-#                       version="${GITHUB_REF_NAME##*-v}"
-#                       grep -q "\"version\": \"$version\"" "$library/haxelib.json" ||
-#                           { echo "the tag does not match the version in $library/haxelib.json"; exit 1; }
-#                   else
-#                       library="$INPUT"
-#                   fi
-#                   echo "library=$library" >> "$GITHUB_OUTPUT"
-#
 #             - name: Test and pack
-#               run: ./test.sh "${{ steps.library.outputs.library }}"
+#               run: ./test.sh "$PACKAGE"
 #
-#             - name: Submit
-#               if: github.ref_type == 'tag'
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" "build/$PACKAGE-$VERSION.zip" \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi
+#
+#             - name: Submit to lib.haxe.org
 #               env:
 #                   HAXELIB_PASSWORD: ${{ secrets.HAXELIB_PASSWORD }}
-#               run: |
-#                   version=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "${{ steps.library.outputs.library }}/haxelib.json")
-#                   haxelib submit "build/${{ steps.library.outputs.library }}-$version.zip" "$HAXELIB_PASSWORD" --always
+#               run: haxelib submit "build/$PACKAGE-$VERSION.zip" "$HAXELIB_PASSWORD" --always
