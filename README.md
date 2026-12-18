@@ -57,6 +57,10 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/heaps-buildforlinux`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow checks the scripts with ShellCheck, tests and packs every library, and copies the packages to the `haxelib-monorepo-ci` Docker volume, under `build/`.
 
+## Naming conventions
+
+A library's folder is named after the `name` in its `haxelib.json`, the name it has on lib.haxe.org, which `Build.hx` checks, and its `version` is a semantic version, as haxelib requires. A release is tagged `<name>-v<version>`, and its file is `<name>-<version>.zip`: for example, `starter-v1.0.0` and `starter-1.0.0.zip`.
+
 ## Releases
 
 Each library is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with a `haxelib.json`, for the local CI and the release workflow alike:
