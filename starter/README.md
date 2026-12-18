@@ -1,10 +1,10 @@
 # starter
 
-The template for new libraries of [haxelib-monorepo](https://github.com/aljazmc/haxelib-monorepo): a greeting for someone, or for the world when nobody is named.
+The template for new libraries in [haxelib-monorepo](https://github.com/aljazmc/haxelib-monorepo): it greets a given name, or the world when no name is given.
 
 ```haxe
 trace(starter.Greeter.greet("Ada")); // Hello, Ada!
 trace(starter.Greeter.greet());      // Hello, world!
 ```
 
-Install with `haxelib install starter`, use with `-lib starter`.
+Install it with `haxelib install starter`, and use it with `-lib starter`.
