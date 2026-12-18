@@ -7,7 +7,7 @@ name: haxelib-monorepo
 
 services:
     haxe:
-        image: aljazmc/heaps-buildforlinux:2.1.0
+        image: aljazmc/heaps-buildforlinux:2.1.0-20261218@sha256:8833a877f299f52d42e4d0fea6741ce594db33335e3392dcbfb67316fbec718f
         user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
         entrypoint: []
         working_dir: /w
