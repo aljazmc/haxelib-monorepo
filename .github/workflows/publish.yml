@@ -1,0 +1,70 @@
+# Publishes a library to lib.haxe.org, the haxelib repository, when a tag
+# <library>-v<version> is pushed, e.g. starter-v1.0.0. It runs on GitHub's
+# own ubuntu-latest, with Haxe installed there; the local CI
+# (.github/act/ci.yml) tests in aljazmc/heaps-buildforlinux instead.
+#
+# Not enabled yet: the step "Submit" is commented out. To enable it:
+#   1. register on lib.haxe.org by hand once: haxelib register
+#   2. save the password as the repository secret HAXELIB_PASSWORD
+#   3. uncomment the trigger on tags and the step "Submit"
+#
+# haxelib submit takes the password as the argument after the package and
+# --always answers its questions; check `haxelib help submit` of the Haxe
+# installed before enabling.
+
+name: Publish to lib.haxe.org
+
+on:
+    workflow_dispatch:
+        inputs:
+            library:
+                description: The library to test and pack, e.g. starter
+                default: starter
+    # push:
+    #     tags:
+    #         - "*-v*"
+
+permissions:
+    contents: read
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v7
+
+            # Ubuntu has no HashLink: test.sh then tests with Haxe's interpreter
+            - name: Install Haxe
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends haxe
+                  mkdir -p "$HOME/haxelib"
+                  haxelib setup "$HOME/haxelib"
+                  haxe --version
+
+            - name: Read the library
+              id: library
+              env:
+                  INPUT: ${{ inputs.library }}
+              run: |
+                  if [ "$GITHUB_REF_TYPE" = tag ]; then
+                      library="${GITHUB_REF_NAME%-v*}"
+                      version="${GITHUB_REF_NAME##*-v}"
+                      grep -q "\"version\": \"$version\"" "$library/haxelib.json" ||
+                          { echo "the tag does not match the version in $library/haxelib.json"; exit 1; }
+                  else
+                      library="$INPUT"
+                  fi
+                  echo "library=$library" >> "$GITHUB_OUTPUT"
+
+            - name: Test and pack
+              run: ./test.sh "${{ steps.library.outputs.library }}"
+
+            # - name: Submit
+            #   if: github.ref_type == 'tag'
+            #   env:
+            #       HAXELIB_PASSWORD: ${{ secrets.HAXELIB_PASSWORD }}
+            #   run: |
+            #       version=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "${{ steps.library.outputs.library }}/haxelib.json")
+            #       haxelib submit "build/${{ steps.library.outputs.library }}-$version.zip" "$HAXELIB_PASSWORD" --always
