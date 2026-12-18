@@ -1,0 +1,12 @@
+{
+    "name": "starter",
+    "url": "https://github.com/aljazmc/haxelib-monorepo",
+    "license": "MIT",
+    "tags": ["cross", "utility"],
+    "description": "The template for new libraries: greets someone, politely.",
+    "version": "1.0.0",
+    "classPath": "src/",
+    "releasenote": "First release.",
+    "contributors": ["aljazmc"],
+    "dependencies": {}
+}

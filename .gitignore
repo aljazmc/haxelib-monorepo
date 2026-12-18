@@ -1,0 +1,5 @@
+# packages of Build.hx
+build/
+
+# the haxelib repository of test.sh, with utest and the libraries
+.haxelib/
