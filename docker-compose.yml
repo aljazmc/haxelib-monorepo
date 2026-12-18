@@ -1,0 +1,17 @@
+# Haxe, haxelib and HashLink of ./project.sh, in aljazmc/heaps-buildforlinux as
+# in the CI, on the repository as it is on the host: the files it writes are
+# the host user's. The image's entrypoint, which sets up a haxelib repository
+# with Heaps in the home folder, is left out: test.sh keeps its own, .haxelib/.
+
+name: haxelib-monorepo
+
+services:
+    haxe:
+        image: aljazmc/heaps-buildforlinux:2.1.0
+        user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+        entrypoint: []
+        working_dir: /w
+        environment:
+            HOME: /tmp
+        volumes:
+            - .:/w
