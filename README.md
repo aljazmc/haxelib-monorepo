@@ -30,8 +30,11 @@ Haxe, haxelib and HashLink run in Docker, in [`aljazmc/heaps-buildforlinux`](htt
 ./project.sh lint              # ShellCheck the scripts
 ./project.sh haxe <args>       # any Haxe command, e.g. ./project.sh haxe --version
 ./project.sh haxelib <args>    # haxelib on .haxelib/, e.g. ./project.sh haxelib list
+./project.sh clean [-n]        # remove build/ and .haxelib/ (-n only lists it)
 ./project.sh shell             # a shell in the container
 ```
+
+`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
 
 `docker-compose.yml` runs them as the host user on the repository, without the image's entrypoint, which would set up a haxelib repository with Heaps in the container's home. `build/` and `.haxelib/` are ignored by git; the first test downloads utest into `.haxelib/`. To try a package elsewhere: `haxelib install build/starter-1.0.0.zip`.
 
