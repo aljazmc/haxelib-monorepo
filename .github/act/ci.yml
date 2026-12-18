@@ -1,0 +1,35 @@
+name: CI haxelib-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: heaps
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - run: shellcheck project.sh test.sh
+
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: heaps
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - name: Test and pack the libraries
+              run: |
+                  for json in */haxelib.json; do
+                      ./test.sh "$(dirname "$json")"
+                  done
+                  cp -v build/*.zip /ci/build/
