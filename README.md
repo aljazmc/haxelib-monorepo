@@ -2,50 +2,66 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Haxe: 4.3](https://img.shields.io/badge/Haxe-4.3-ea8220?logo=haxe&logoColor=white)](https://haxe.org/)
-[![Output: haxelib .zip](https://img.shields.io/badge/output-haxelib%20.zip-0a7bbb)](#running-things)
+[![Output: haxelib .zip](https://img.shields.io/badge/output-haxelib%20.zip-0a7bbb)](#usage)
 [![Docker: aljazmc/heaps-buildforlinux](https://img.shields.io/badge/Docker-aljazmc%2Fheaps--buildforlinux-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/heaps-buildforlinux)
-[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#ci)
+[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#continuous-integration)
 
-Haxe libraries for [lib.haxe.org](https://lib.haxe.org/), the haxelib repository: one folder a library, and a packer and a test runner at the root.
+A monorepo of Haxe libraries for [lib.haxe.org](https://lib.haxe.org/), the haxelib repository. Each library has its own folder; a shared packer and test runner sit at the root.
 
-| Path | What it is |
+## Repository layout
+
+| Path | Purpose |
 | --- | --- |
-| `<library>/` | A library: `haxelib.json`, its sources in the `classPath` of the JSON, a `README.md` that lib.haxe.org shows, and `tests/TestMain.hx`, e.g. `starter/`. The folder is named after the JSON's `name`. |
-| `Build.hx` | Checks a library's `haxelib.json` and packs the library, without its tests, into `build/<library>-<version>.zip`: `haxe --run Build <library>`. |
-| `test.sh` | Packs a library, installs the package into `.haxelib/`, the repository's own haxelib repository, and runs its tests with [utest](https://lib.haxe.org/p/utest/) on Haxe's interpreter and on HashLink. |
-| `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish, but for its job `lint`, ShellCheck. |
+| `<library>/` | One library: `haxelib.json`, its sources in the `classPath` the JSON names, a `README.md` that lib.haxe.org displays, and `tests/TestMain.hx`. For example `starter/`. The folder name matches the `name` in the JSON. |
+| `Build.hx` | Checks a library's `haxelib.json` and packs the library, without its tests, into `build/<library>-<version>.zip`. Run it with `haxe --run Build <library>`. |
+| `test.sh` | Packs a library, installs the package into `.haxelib/`, the repository's local haxelib repository, and runs its tests with [utest](https://lib.haxe.org/p/utest/), on Haxe's interpreter and on HashLink. |
+| `.github/act/ci.yml` | The local continuous integration workflow. |
+| `.github/workflows/publish.yml` | The publishing workflow. Only its `lint` job (ShellCheck) is active until there is something to publish. |
 
-## A library
+## Libraries
 
-`starter/` has `starter.Greeter.greet(?name)`, a greeting for someone, or for the world when nobody is named. A new library: copy `starter/` to `<name>/`, change `name`, `description` and `tags` in its `haxelib.json`, its package under `src/` and its tests. See the [haxelib.json reference](https://lib.haxe.org/documentation/creating-a-haxelib-package/) for the other fields.
+`starter/` provides `starter.Greeter.greet(?name)`, which greets the given name, or the world when no name is passed. It also serves as the template for new libraries:
 
-## Running things
+1. Copy `starter/` to `<name>/`.
+2. Change `name`, `description` and `tags` in its `haxelib.json`.
+3. Rename its package under `src/` and adapt its tests.
 
-Haxe, haxelib and HashLink run in Docker, in [`aljazmc/heaps-buildforlinux`](https://hub.docker.com/r/aljazmc/heaps-buildforlinux), the image of the CI, nothing is installed on the host:
+The [haxelib.json reference](https://lib.haxe.org/documentation/creating-a-haxelib-package/) describes the remaining fields.
+
+## Usage
+
+Haxe, haxelib and HashLink run in Docker, in [`aljazmc/heaps-buildforlinux`](https://hub.docker.com/r/aljazmc/heaps-buildforlinux), the same image the CI uses, so nothing needs to be installed on the host:
 
 ```sh
-./project.sh test starter      # test it, interpreted and on HashLink
-./project.sh build starter     # build/starter-1.0.0.zip
-./project.sh lint              # ShellCheck the scripts
-./project.sh haxe <args>       # any Haxe command, e.g. ./project.sh haxe --version
-./project.sh haxelib <args>    # haxelib on .haxelib/, e.g. ./project.sh haxelib list
-./project.sh clean [-n]        # remove build/ and .haxelib/ (-n only lists it)
-./project.sh shell             # a shell in the container
+./project.sh test starter      # test the library, interpreted and on HashLink
+./project.sh build starter     # check and pack it into build/starter-1.0.0.zip
+./project.sh lint              # check the scripts with ShellCheck
+./project.sh haxe <args>       # run any Haxe command, e.g. ./project.sh haxe --version
+./project.sh haxelib <args>    # run haxelib on .haxelib/, e.g. ./project.sh haxelib list
+./project.sh clean [-n]        # remove build/ and .haxelib/ (-n only lists them)
+./project.sh shell             # open a shell in the container
 ```
 
-`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
+`docker-compose.yml` runs every command as the host user on the repository, so the files it writes belong to that user. It bypasses the image's entrypoint, which would otherwise set up a haxelib repository with Heaps in the container's home folder. The image is pinned by tag and digest. `build/` and `.haxelib/` are ignored by git; the first test run downloads utest into `.haxelib/`. To use a package in another project, run `haxelib install build/starter-1.0.0.zip`.
 
-`docker-compose.yml` runs them as the host user on the repository, without the image's entrypoint, which would set up a haxelib repository with Heaps in the container's home. `build/` and `.haxelib/` are ignored by git; the first test downloads utest into `.haxelib/`. To try a package elsewhere: `haxelib install build/starter-1.0.0.zip`.
+`clean` removes only files that git ignores and does not track, so it never touches a committed file or a secret. It works from any directory and prints nothing unless something fails.
 
-## CI
+## Continuous integration
 
-The CI is local only, run from the root with `gh act --trust-project-actrc` ([act](https://github.com/nektos/act)), never on GitHub. It reads `.actrc`; act ignores its container options, which mount the volume, without `--trust-project-actrc`. `.actrc` runs `.github/act/ci.yml` in `aljazmc/heaps-buildforlinux`: it checks the scripts with ShellCheck, tests and packs every library and copies the packages into the `haxelib-monorepo-ci` Docker volume, under `build/`.
+The CI runs locally only, with [act](https://github.com/nektos/act), never on GitHub:
+
+```sh
+gh act --trust-project-actrc
+```
+
+act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/heaps-buildforlinux`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow checks the scripts with ShellCheck, tests and packs every library, and copies the packages to the `haxelib-monorepo-ci` Docker volume, under `build/`.
 
 ## Publishing
 
-`.github/workflows/publish.yml` is commented out until there is something to publish, but for its job `lint`, ShellCheck, which runs on a tag or by hand: remove the `# ` at the start of the other lines to enable the rest, which then runs after `lint`. Enabled, it runs on GitHub's own `ubuntu-latest`, with Haxe installed from Ubuntu: run by hand, it tests and packs a library; on a tag `<library>-v<version>`, e.g. `starter-v1.0.0`, it also submits the package with `haxelib submit`. Ubuntu has no HashLink, so there the tests run on Haxe's interpreter only. The top of the file lists what it needs before the first run: a user registered on lib.haxe.org and its password in the secret `HAXELIB_PASSWORD`.
+`.github/workflows/publish.yml` stays commented out until there is something to publish, except for its `lint` job, which runs ShellCheck on a tag or when started manually. To enable publishing, remove the `# ` at the start of the remaining lines; the publishing job then runs after `lint`.
+
+Once enabled, the workflow runs on GitHub's `ubuntu-latest` with Haxe installed from Ubuntu. Started manually, it tests and packs a library. On a tag `<library>-v<version>`, for example `starter-v1.0.0`, it also submits the package with `haxelib submit`. Ubuntu does not package HashLink, so there the tests run on Haxe's interpreter only. The header of the file lists the prerequisites for the first run: a user registered on lib.haxe.org, and its password in the repository secret `HAXELIB_PASSWORD`.
 
 ## License
 
-[MIT](LICENSE)
+Released under the [MIT License](LICENSE).
