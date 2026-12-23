@@ -12,9 +12,10 @@ A monorepo of Haxe libraries for [lib.haxe.org](https://lib.haxe.org/), the haxe
 
 | Path | Purpose |
 | --- | --- |
-| `<library>/` | One library: `haxelib.json`, its sources in the `classPath` the JSON names, a `README.md` that lib.haxe.org displays, and `tests/TestMain.hx`. For example `starter/`. The folder name matches the `name` in the JSON. |
+| `<library>/` | One library: `haxelib.json`, its sources in the `classPath` the JSON names, a `README.md` that lib.haxe.org displays, and its own tests, `tests/TestMain.hx`. For example `starter/`. The folder name matches the `name` in the JSON. |
+| `tests/` | The universal tests, which every library passes: classes run with `haxe -cp tests --run <class> <library>`. It is not a library. |
 | `Build.hx` | Checks a library's `haxelib.json` and packs the library, without its tests, into `build/<library>-<version>.zip`. Run it with `haxe --run Build <library>`. |
-| `test.sh` | Packs a library, installs the package into `.haxelib/`, the repository's local haxelib repository, and runs its tests with [utest](https://lib.haxe.org/p/utest/), on Haxe's interpreter and on HashLink. |
+| `test.sh` | Runs the universal tests of `tests/`, then packs a library, installs the package into `.haxelib/`, the repository's local haxelib repository, and runs its tests with [utest](https://lib.haxe.org/p/utest/), on Haxe's interpreter and on HashLink. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
 | `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
 | `.github/workflows/publish.yml` | The release workflow. Only its `lint` job (ShellCheck) is active until there is something to release. |
